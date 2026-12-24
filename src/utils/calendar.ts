@@ -52,14 +52,14 @@ function buildNikahDescription(): string {
     `${WEDDING_DATA.invocation.line1} ${WEDDING_DATA.invocation.line2}`,
     '',
     `Nikah Ceremony of ${WEDDING_DATA.couple.bride} & ${WEDDING_DATA.couple.groom}`,
-    `(${WEDDING_DATA.couple.groomParentage.slice(1, -1)})`,
+    WEDDING_DATA.couple.groomParentage,
     '',
     `Date: ${WEDDING_DATA.nikah.gregorianDate} (${WEDDING_DATA.nikah.hijriDate})`,
-    `Nikah: ${WEDDING_DATA.nikah.timing} at ${WEDDING_DATA.nikah.place}`,
-    `Dinner: ${WEDDING_DATA.dinner.timing} (${WEDDING_DATA.dinner.note})`,
+    `Nikah: ${WEDDING_DATA.nikah.timing} — ${WEDDING_DATA.nikah.place}`,
+    `Dinner: ${WEDDING_DATA.dinner.timing} — ${WEDDING_DATA.dinner.place}`,
     `Venue: ${WEDDING_DATA.venue.fullAddress}`,
     '',
-    `With Best Compliments From ${WEDDING_DATA.compliments.family}`,
+    `${WEDDING_DATA.compliments.heading} ${WEDDING_DATA.compliments.family}`,
     `Contact: ${WEDDING_DATA.contacts.map((c) => c.display).join(' / ')}`,
   ].join('\n');
 }
@@ -67,11 +67,11 @@ function buildNikahDescription(): string {
 function buildDinnerDescription(): string {
   return [
     `Dinner — Nikah Celebration of ${WEDDING_DATA.couple.bride} & ${WEDDING_DATA.couple.groom}`,
-    `${WEDDING_DATA.dinner.note} (${WEDDING_DATA.dinner.timing})`,
     `Date: ${WEDDING_DATA.nikah.gregorianDate} (${WEDDING_DATA.nikah.hijriDate})`,
+    `Time: ${WEDDING_DATA.dinner.timing} IST`,
     `Venue: ${WEDDING_DATA.venue.fullAddress}`,
     '',
-    `With Best Compliments From ${WEDDING_DATA.compliments.family}`,
+    `${WEDDING_DATA.compliments.heading} ${WEDDING_DATA.compliments.family}`,
     `Contact: ${WEDDING_DATA.contacts.map((c) => c.display).join(' / ')}`,
   ].join('\n');
 }

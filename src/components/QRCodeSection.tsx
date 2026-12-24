@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { QrCode, Maximize2, X, Copy, Check } from 'lucide-react';
+import { QrCode, Maximize2, X } from 'lucide-react';
 import { WEDDING_DATA } from '../data/weddingData';
 import { OrnamentalDivider } from './OrnamentalDivider';
 
@@ -11,13 +11,12 @@ interface QRCodeSectionProps {
 /**
  * Displays the original, untouched Location Qr.jpeg file at exact 1:1 aspect ratio
  * with pure white background, generous quiet-zone padding, zero filters, zero overlays,
- * and an optional enlarged scan view for effortless scanning from another device.
+ * and an enlarged scan modal for effortless scanning from another device.
  */
 export const QRCodeSection: React.FC<QRCodeSectionProps> = ({
   reducedMotion,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false);
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     if (!isExpanded) return;
@@ -33,29 +32,10 @@ export const QRCodeSection: React.FC<QRCodeSectionProps> = ({
     };
   }, [isExpanded]);
 
-  const handleCopyAddress = async () => {
-    try {
-      await navigator.clipboard.writeText(WEDDING_DATA.venue.fullAddress);
-      setCopied(true);
-    } catch {
-      const textarea = document.createElement('textarea');
-      textarea.value = WEDDING_DATA.venue.fullAddress;
-      textarea.setAttribute('readonly', '');
-      textarea.style.position = 'fixed';
-      textarea.style.left = '-9999px';
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-      setCopied(true);
-    }
-    window.setTimeout(() => setCopied(false), 2400);
-  };
-
   return (
     <section
       id="location-qr"
-      className="relative mx-auto w-full max-w-2xl px-4 py-12 sm:px-6 sm:py-16"
+      className="relative mx-auto w-full max-w-xl px-4 py-12 sm:px-6 sm:py-16"
       aria-labelledby="qr-section-heading"
     >
       <motion.div
@@ -67,35 +47,35 @@ export const QRCodeSection: React.FC<QRCodeSectionProps> = ({
       >
         <div className="inline-flex items-center gap-2 rounded-full border border-[#D0B065]/35 bg-[#D0B065]/10 px-4 py-1 text-[11px] font-medium tracking-[0.22em] text-[#EDD89E] uppercase">
           <QrCode className="h-3.5 w-3.5" />
-          <span>Venue Directions</span>
+          <span>Map</span>
         </div>
 
         <h2
           id="qr-section-heading"
           className="mt-3 font-display text-2xl font-medium tracking-[0.16em] sm:text-3xl"
         >
-          <span className="gold-text">Location QR Code</span>
+          <span className="gold-text">Directions</span>
         </h2>
 
-        <p className="mt-2 max-w-md text-sm leading-relaxed text-[#EFE6D5]/80">
-          Scan with your phone camera or QR scanner to view directions to{' '}
-          <strong className="font-medium text-[#FAF6EE]">
-            {WEDDING_DATA.venue.name}, Uran
+        <p className="mt-2 max-w-sm text-sm leading-relaxed text-[#F8F3E8]/78">
+          Scan with your camera to navigate to{' '}
+          <strong className="font-medium text-[#F8F3E8]">
+            {WEDDING_DATA.venue.name}
           </strong>
           .
         </p>
 
-        <OrnamentalDivider className="my-6 max-w-[240px]" />
+        <OrnamentalDivider className="my-6 max-w-[200px]" />
 
         {/* Outer champagne-gold frame — never overlaps the QR image or quiet zone */}
         <div
-          className="rounded-2xl p-[2px] shadow-[0_24px_55px_rgba(0,8,24,0.65)]"
+          className="rounded-2xl p-[2px] shadow-[0_24px_55px_rgba(1,8,22,0.65)]"
           style={{
             background:
               'linear-gradient(145deg, #F6EBD0 0%, #D0B065 30%, #8E6E28 55%, #E8CF8E 85%, #8E6E28 100%)',
           }}
         >
-          {/* Crisp pure-white quiet zone mat around untouched original QR */}
+          {/* Pure-white quiet zone mat around untouched original QR */}
           <div className="rounded-[14px] bg-white p-4 sm:p-5">
             <img
               src={WEDDING_DATA.assets.locationQr}
@@ -109,38 +89,14 @@ export const QRCodeSection: React.FC<QRCodeSectionProps> = ({
           </div>
         </div>
 
-        <p className="mt-5 max-w-sm font-serif text-base leading-snug text-[#FAF6EE]/90 sm:text-lg">
-          {WEDDING_DATA.venue.fullAddress}
-        </p>
-
-        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => setIsExpanded(true)}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#D0B065]/55 bg-[#032C6E]/80 px-5 py-2.5 text-xs font-medium tracking-[0.15em] text-[#FAF6EE] uppercase transition-colors hover:border-[#EDD89E] hover:bg-[#07388A]"
-          >
-            <Maximize2 className="h-3.5 w-3.5 text-[#E8CF8E]" />
-            <span>Enlarge to Scan</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCopyAddress}
-            className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#D0B065]/35 px-5 py-2.5 text-xs font-medium tracking-[0.15em] text-[#E8CF8E] uppercase transition-colors hover:border-[#EDD89E] hover:text-[#FAF6EE]"
-          >
-            {copied ? (
-              <>
-                <Check className="h-3.5 w-3.5" />
-                <span>Copied</span>
-              </>
-            ) : (
-              <>
-                <Copy className="h-3.5 w-3.5" />
-                <span>Copy Address</span>
-              </>
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setIsExpanded(true)}
+          className="mt-6 inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#D0B065]/52 bg-[#032C6E]/78 px-5 py-2.5 text-xs font-medium tracking-[0.15em] text-[#F8F3E8] uppercase transition-colors hover:border-[#EDD89E] hover:bg-[#073A8F]"
+        >
+          <Maximize2 className="h-3.5 w-3.5 text-[#E8CF8E]" />
+          <span>Enlarge QR</span>
+        </button>
       </motion.div>
 
       {/* High-contrast enlarged QR modal for scanning across devices */}
@@ -151,7 +107,7 @@ export const QRCodeSection: React.FC<QRCodeSectionProps> = ({
             role="dialog"
             aria-modal="true"
             aria-label="Enlarged venue location QR code"
-            className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#010D22]/94 p-5 backdrop-blur-md"
+            className="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-[#040D1F]/95 p-5 backdrop-blur-md"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
@@ -162,7 +118,7 @@ export const QRCodeSection: React.FC<QRCodeSectionProps> = ({
               type="button"
               onClick={() => setIsExpanded(false)}
               aria-label="Close enlarged QR code"
-              className="fixed right-4 top-4 z-[101] inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#D0B065]/50 bg-[#02193F]/90 text-[#FAF6EE] shadow-lg transition-colors hover:border-[#EDD89E] hover:bg-[#032C6E]"
+              className="fixed right-4 top-4 z-[101] inline-flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border border-[#D0B065]/50 bg-[#06152E]/92 text-[#F8F3E8] shadow-lg transition-colors hover:border-[#EDD89E] hover:bg-[#032C6E]"
             >
               <X className="h-5 w-5" />
             </button>

@@ -1,70 +1,124 @@
-import React, { useRef } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import React, { useEffect, useRef } from 'react';
+import {
+  motion,
+  MotionValue,
+  useMotionValue,
+  useSpring,
+  useTransform,
+} from 'framer-motion';
 import { WEDDING_DATA } from '../data/weddingData';
-
-export type EnvelopePhase =
-  | 'idle'
-  | 'unsealing'
-  | 'opening-flap'
-  | 'emerging'
-  | 'unfolding'
-  | 'revealed';
+import {
+  InvitationPhase,
+  MOTION_EASE,
+  TIMELINE_DURATION,
+} from '../animation/timelineConfig';
 
 interface InvitationEnvelopeProps {
-  phase: EnvelopePhase;
+  phase: InvitationPhase;
+  flapAngle: MotionValue<number>;
   flapBehind: boolean;
+  cardEmergeProgress: MotionValue<number>;
+  sealReleaseProgress: MotionValue<number>;
+  cameraProgress: MotionValue<number>;
   onOpen: () => void;
+  registerEmergingCard: (el: HTMLDivElement | null) => void;
   reducedMotion: boolean;
 }
 
 /**
- * Precision-layered 3D royal midnight blue envelope.
+ * Physical 3D bespoke royal midnight blue (#032C6E) & champagne-gold (#D0B065) envelope.
  *
- * CRITICAL 3D FIX:
- * - Outer envelope uses FLAT CSS stacking (NO shared preserve-3d on parent!),
- *   so strict CSS z-index ALWAYS wins in Chrome, Safari, Edge, and Firefox:
- *     z-5 / z-40 : Top flap (isolated perspective; flips from z-40 to z-5 at 90° midpoint)
- *     z-10       : Back panel + patterned gold liner (NEVER slices across card)
- *     z-20       : Emerging Card.jpeg (ALWAYS 100% in front of back panel & opened flap,
- *                  NO negative rotateX that pushes top half behind z=0!)
- *     z-30       : Front pocket (left & right flaps underneath, bottom flap cleanly on top
- *                  so NO crossed diamond notch ever appears in the center!)
- *     z-50       : Champagne-gold S & S medallion seal anchored at exact flap apex (50%, 56%)
+ * Strict flat outer stacking with isolated 3D flap hinge prevents WebKit/Blink
+ * Z-plane clipping at every angle:
+ *   - z-5 / z-40 : Top-hinged flap (flips z-index on the exact frame flapAngle >= 90deg)
+ *   - z-10       : Back panel + diamond-patterned champagne-gold liner + inner fold lines
+ *   - z-20       : Original unaltered Card.jpeg — slides strictly upward & clears envelope mouth
+ *   - z-30       : Folded front pocket (left/right side flaps + crisp overlapping bottom flap)
+ *   - z-50       : Bevelled S & S champagne-gold wax medallion anchored at flap apex (50%, 56%)
  */
 export const InvitationEnvelope: React.FC<InvitationEnvelopeProps> = ({
   phase,
+  flapAngle,
   flapBehind,
+  cardEmergeProgress,
+  sealReleaseProgress,
+  cameraProgress,
   onOpen,
+  registerEmergingCard,
   reducedMotion,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Subtle pointer-reactive tilt strictly while idle
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const smoothX = useSpring(mouseX, { stiffness: 120, damping: 18, mass: 0.6 });
-  const smoothY = useSpring(mouseY, { stiffness: 120, damping: 18, mass: 0.6 });
-  const tiltRotateY = useTransform(smoothX, [-0.5, 0.5], [-6, 6]);
-  const tiltRotateX = useTransform(smoothY, [-0.5, 0.5], [4, -4]);
+  const isIntro = phase === 'INTRO';
+  const isReveal = phase === 'INVITATION_REVEAL';
 
-  const isIdle = phase === 'idle';
-  const isUnsealing = phase === 'unsealing';
-  const isFlapOpen =
-    phase === 'opening-flap' || phase === 'emerging' || phase === 'unfolding';
-  const isEmerging = phase === 'emerging' || phase === 'unfolding';
-  const isUnfolding = phase === 'unfolding';
+  // Subtle pointer-reactive tilt strictly while resting in INTRO
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const smoothX = useSpring(pointerX, { stiffness: 120, damping: 22, mass: 0.75 });
+  const smoothY = useSpring(pointerY, { stiffness: 120, damping: 22, mass: 0.75 });
+  const tiltRotateY = useTransform(smoothX, [-0.5, 0.5], [-5, 5]);
+  const tiltRotateX = useTransform(smoothY, [-0.5, 0.5], [3.5, -3.5]);
+
+  useEffect(() => {
+    if (!isIntro) {
+      pointerX.set(0);
+      pointerY.set(0);
+    }
+  }, [isIntro, pointerX, pointerY]);
+
+  // Coordinated camera push & two-hand vertical clearance shift (card UP, envelope DOWN)
+  const cameraScale = useTransform(cameraProgress, [0, 1], [1, 1.04]);
+  const flapEnvelopeShiftPct = useTransform(flapAngle, [0, 180], [0, 10]);
+  const emergeEnvelopeShiftPct = useTransform(cardEmergeProgress, [0, 1], [0, 58]);
+  const envelopeShiftY = useTransform(
+    [flapEnvelopeShiftPct, emergeEnvelopeShiftPct],
+    ([a, b]: number[]) => `${a + b}%`,
+  );
+
+  // Flap dynamic studio lighting & soft shadow cast onto pocket face
+  const flapExteriorShade = useTransform(flapAngle, [0, 88], [0, 0.32]);
+  const flapCastShadowOpacity = useTransform(flapAngle, [0, 20, 95], [0.52, 0.36, 0]);
+  const flapCastShadowScaleY = useTransform(flapAngle, [0, 95], [1, 0.52]);
+  const linerLightOpacity = useTransform(flapAngle, [35, 165], [0.14, 0.92]);
+  const throatShadowOpacity = useTransform(flapAngle, [0, 165], [0.62, 0.16]);
+  const pocketAuraOpacity = useTransform(
+    [flapAngle, cardEmergeProgress],
+    ([angle, emerge]: number[]) => {
+      const fromFlap = Math.max(0, Math.min(1, (angle - 60) / 120)) * 0.28;
+      const fromCard = emerge * 0.24;
+      return Math.min(0.48, fromFlap + fromCard);
+    },
+  );
+
+  // Physical card glide — completely concealed at 0, completely cleared ABOVE top edge at 1!
+  const cardY = useTransform(cardEmergeProgress, [0, 1], ['0%', '-65%']);
+  const cardScale = useTransform(cardEmergeProgress, [0, 0.65, 1], [0.52, 0.64, 0.72]);
+  const cardShadowAlpha = useTransform(cardEmergeProgress, [0, 0.35, 1], [0.22, 0.58, 0.82]);
+  const cardBoxShadow = useTransform(
+    cardShadowAlpha,
+    (a) =>
+      `0 28px 66px rgba(1, 6, 20, ${a.toFixed(2)}), 0 4px 18px rgba(2, 8, 22, ${(a * 0.65).toFixed(2)})`,
+  );
+
+  // Ornamental wax medallion release mechanics
+  const sealScale = useTransform(sealReleaseProgress, [0, 0.3, 1], [1, 1.07, 1.2]);
+  const sealOpacity = useTransform(sealReleaseProgress, [0, 0.28, 1], [1, 0.96, 0]);
+  const sealY = useTransform(sealReleaseProgress, [0, 1], [0, -10]);
+  const ringScale = useTransform(sealReleaseProgress, [0, 1], [0.76, 2.2]);
+  const ringOpacity = useTransform(sealReleaseProgress, [0, 0.18, 1], [0, 0.78, 0]);
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isIdle || reducedMotion || e.pointerType !== 'mouse') return;
+    if (!isIntro || reducedMotion || e.pointerType !== 'mouse') return;
     const rect = containerRef.current?.getBoundingClientRect();
     if (!rect) return;
-    mouseX.set((e.clientX - rect.left) / rect.width - 0.5);
-    mouseY.set((e.clientY - rect.top) / rect.height - 0.5);
+    pointerX.set((e.clientX - rect.left) / rect.width - 0.5);
+    pointerY.set((e.clientY - rect.top) / rect.height - 0.5);
   };
 
   const handlePointerLeave = () => {
-    mouseX.set(0);
-    mouseY.set(0);
+    pointerX.set(0);
+    pointerY.set(0);
   };
 
   return (
@@ -72,199 +126,221 @@ export const InvitationEnvelope: React.FC<InvitationEnvelopeProps> = ({
       ref={containerRef}
       onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
-      className="relative mx-auto flex w-full max-w-[420px] items-center justify-center px-2 py-6 sm:px-0"
-      style={{ perspective: '1600px' }}
+      className="relative mx-auto flex w-full max-w-[320px] items-center justify-center px-2 py-3 sm:max-w-[420px] sm:px-0"
+      style={{ perspective: '1800px' }}
     >
-      {/* Warm golden glow bloom behind the opened envelope */}
+      {/* Restrained studio golden key light behind the envelope */}
       <motion.div
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-[46%] h-[360px] w-[400px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl"
+        className="pointer-events-none absolute left-1/2 top-[44%] h-[320px] w-[360px] -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl sm:h-[380px] sm:w-[440px]"
         style={{
+          opacity: isReveal ? 0 : pocketAuraOpacity,
           background:
-            'radial-gradient(circle, rgba(246,235,208,0.42) 0%, rgba(208,176,101,0.2) 40%, transparent 72%)',
+            'radial-gradient(circle, rgba(240,219,164,0.42) 0%, rgba(208,176,101,0.16) 44%, transparent 72%)',
         }}
-        initial={{ opacity: 0, scale: 0.65 }}
-        animate={{
-          opacity: isUnfolding ? 0.85 : isEmerging ? 0.72 : isFlapOpen ? 0.45 : 0,
-          scale: isUnfolding ? 1.25 : isEmerging ? 1.1 : isFlapOpen ? 0.9 : 0.65,
-        }}
-        transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.45 }}
       />
 
-      {/* Grounded symmetrical contact shadow beneath envelope */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-2 left-1/2 flex w-[84%] -translate-x-1/2 justify-center"
+      {/* Receding envelope exit wrapper once the cleared card hands off into hero frame */}
+      <motion.div
+        className="relative w-full"
+        animate={
+          isReveal
+            ? { opacity: 0, y: 68, scale: 0.94 }
+            : { opacity: 1, y: 0, scale: 1 }
+        }
+        transition={{
+          duration: reducedMotion ? 0.01 : TIMELINE_DURATION.envelopeExit,
+          ease: MOTION_EASE.royal,
+        }}
       >
+        {/* Grounded contact shadow beneath the physical envelope */}
         <motion.div
-          className={`h-9 w-full rounded-full blur-2xl ${
-            isIdle && !reducedMotion ? 'shadow-breathe' : ''
-          }`}
-          style={{ background: 'rgba(0, 6, 20, 0.88)' }}
-          animate={{
-            scale: isUnfolding ? 0.68 : isEmerging ? 1.04 : 1,
-            opacity: isUnfolding ? 0.12 : isEmerging ? 0.8 : 0.9,
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-3 left-1/2 h-8 w-[84%] -translate-x-1/2 rounded-full blur-xl sm:h-9"
+          style={{
+            background: 'rgba(1, 5, 16, 0.86)',
+            y: envelopeShiftY,
           }}
-          transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          animate={{
+            opacity: isReveal ? 0 : 0.88,
+            scaleX: phase === 'INVITATION_EMERGING' ? 0.9 : 1,
+          }}
+          transition={{ duration: 0.7, ease: MOTION_EASE.royal }}
         />
-      </div>
 
-      {/* Idle gentle floating wrapper */}
-      <div className={`relative w-full ${isIdle && !reducedMotion ? 'envelope-float' : ''}`}>
-        {/* Flat-stacked Envelope Container — strict z-index isolation! */}
+        {/* Camera push, smooth pointer tilt & vertical clearance wrapper */}
         <motion.div
-          className="relative isolate mx-auto w-full aspect-[10/7]"
-          style={
-            isIdle && !reducedMotion
-              ? { rotateX: tiltRotateX, rotateY: tiltRotateY }
-              : undefined
-          }
+          className="relative isolate mx-auto aspect-[10/7] w-full"
+          style={{
+            scale: cameraScale,
+            y: envelopeShiftY,
+            rotateX: reducedMotion ? 0 : tiltRotateX,
+            rotateY: reducedMotion ? 0 : tiltRotateY,
+          }}
           initial={
             reducedMotion
               ? { opacity: 1 }
-              : { opacity: 0, y: 24, scale: 0.94 }
+              : { opacity: 0, y: 20, scale: 0.95 }
           }
-          animate={{
-            opacity: isUnfolding ? 0.15 : 1,
-            y: isUnfolding ? 112 : isEmerging ? 68 : isFlapOpen ? 34 : 0,
-            scale: isUnfolding ? 0.88 : isEmerging ? 0.96 : 1,
-          }}
-          transition={{
-            duration: isUnfolding ? 0.82 : isEmerging ? 0.88 : isFlapOpen ? 0.65 : 0.85,
-            ease: [0.16, 1, 0.3, 1],
-          }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: reducedMotion ? 0.1 : 0.9, ease: MOTION_EASE.royal }}
         >
-          {/* Shared SVG pattern definition for rich navy & gold diamond liner */}
+          {/* Shared SVG patterns and brushed champagne-gold trims */}
           <svg className="absolute h-0 w-0" aria-hidden="true">
             <defs>
               <pattern
-                id="royal-liner-pattern"
-                width="24"
-                height="24"
+                id="bespoke-liner-pattern"
+                width="26"
+                height="26"
                 patternUnits="userSpaceOnUse"
               >
                 <path
-                  d="M12 2 L22 12 L12 22 L2 12 Z"
+                  d="M13 2 L24 13 L13 24 L2 13 Z"
                   fill="none"
                   stroke="#D0B065"
-                  strokeWidth="0.65"
-                  strokeOpacity="0.45"
+                  strokeWidth="0.6"
+                  strokeOpacity="0.46"
                 />
-                <circle cx="12" cy="12" r="1.2" fill="#E8CF8E" fillOpacity="0.55" />
+                <path
+                  d="M13 7 L19 13 L13 19 L7 13 Z"
+                  fill="none"
+                  stroke="#E8CF8E"
+                  strokeWidth="0.38"
+                  strokeOpacity="0.3"
+                />
+                <circle cx="13" cy="13" r="1.05" fill="#F2E1B3" fillOpacity="0.52" />
               </pattern>
-              <linearGradient id="env-gold-seam" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#9B792D" />
-                <stop offset="50%" stopColor="#F6EBD0" />
-                <stop offset="100%" stopColor="#9B792D" />
+              <linearGradient id="bespoke-gold-seam" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#947228" />
+                <stop offset="30%" stopColor="#E6CA82" />
+                <stop offset="50%" stopColor="#FAF0D2" />
+                <stop offset="70%" stopColor="#DFC074" />
+                <stop offset="100%" stopColor="#8E6C24" />
+              </linearGradient>
+              <linearGradient id="bespoke-flap-light" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="rgba(248,243,232,0.12)" />
+                <stop offset="48%" stopColor="rgba(248,243,232,0)" />
+                <stop offset="100%" stopColor="rgba(1,8,24,0.24)" />
               </linearGradient>
             </defs>
           </svg>
 
-          {/* LAYER 1 (z-10): Back Panel & Rich Gold Diamond Interior Liner */}
+          {/* Subtle paper-thickness bevel edge along bottom & sides */}
           <div
-            className="absolute inset-0 z-10 overflow-hidden rounded-[6px] shadow-[0_34px_76px_rgba(0,6,20,0.78)]"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-[1px] -bottom-[3px] top-[3px] z-[8] rounded-[6px] bg-gradient-to-b from-[#041838] via-[#06152E] to-[#020A18] shadow-[0_26px_62px_rgba(1,5,18,0.86)]"
+          />
+
+          {/* LAYER 1 (z-10): Back Panel + Bespoke Diamond-Lined Interior */}
+          <div
+            className="absolute inset-0 z-10 overflow-hidden rounded-[6px]"
             style={{
               background:
-                'linear-gradient(160deg, #052D74 0%, #032158 55%, #02163B 100%)',
+                'linear-gradient(165deg, #052F78 0%, #032460 56%, #06152E 100%)',
             }}
           >
             <svg className="h-full w-full" aria-hidden="true">
-              <rect width="100%" height="100%" fill="url(#royal-liner-pattern)" />
+              <rect width="100%" height="100%" fill="url(#bespoke-liner-pattern)" />
             </svg>
-            {/* Subtle warm golden ambient liner wash */}
+            {/* Subtle interior mitered crease lines */}
+            <svg
+              viewBox="0 0 100 70"
+              preserveAspectRatio="none"
+              className="pointer-events-none absolute inset-0 h-full w-full"
+              aria-hidden="true"
+            >
+              <path
+                d="M0 0 L50 38 L100 0"
+                fill="none"
+                stroke="rgba(1,8,24,0.45)"
+                strokeWidth="0.6"
+              />
+            </svg>
+            {/* Soft warm liner light revealed once flap opens */}
             <motion.div
               className="pointer-events-none absolute inset-0"
               style={{
+                opacity: linerLightOpacity,
                 background:
-                  'radial-gradient(ellipse 80% 65% at 50% 25%, rgba(232,207,142,0.22), transparent 72%)',
+                  'radial-gradient(ellipse 84% 72% at 50% 24%, rgba(240,219,164,0.28), transparent 72%)',
               }}
-              animate={{ opacity: isFlapOpen ? 1 : 0.25 }}
-              transition={{ duration: 0.6 }}
             />
-            {/* Soft dark pocket throat shadow */}
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-[36%]"
+            {/* Ambient occlusion inside the envelope throat */}
+            <motion.div
+              className="pointer-events-none absolute inset-x-0 top-0 h-[44%]"
               style={{
+                opacity: throatShadowOpacity,
                 background:
-                  'linear-gradient(180deg, rgba(1,10,28,0.34) 0%, transparent 100%)',
+                  'linear-gradient(180deg, rgba(2,9,24,0.68) 0%, transparent 100%)',
               }}
             />
-            {/* Clean outer border ONLY around left, right, bottom (no top line!) */}
-            <div className="pointer-events-none absolute inset-0 rounded-[6px] border-x border-b border-[#D0B065]/45" />
+            <div className="pointer-events-none absolute inset-0 rounded-[6px] border-x border-b border-[#D0B065]/42" />
           </div>
 
-          {/* LAYER 2 (z-20): Emerging Original Card — ALWAYS flat in front of z-10 & z-5!
-              Strictly NO rotateX here so Chromium NEVER clips top half behind z=0 plane! */}
+          {/* LAYER 2 (z-20): Original Card.jpeg inside the envelope pocket.
+              Slides straight UP until bottom clears the top edge of the envelope cleanly.
+              Hides on the exact frame INVITATION_REVEAL mounts the hero card at this rect. */}
           <div
-            className="pointer-events-none absolute inset-0 z-20 flex items-end justify-center pb-[3%]"
-            style={{ clipPath: 'inset(-260% -60% 3% -60%)' }}
+            className="pointer-events-none absolute inset-0 z-20 flex items-end justify-center pb-[4%]"
+            style={{
+              clipPath: 'inset(-340% -80% 4% -80%)',
+              opacity: isReveal ? 0 : 1,
+            }}
             aria-hidden="true"
           >
             <motion.div
-              className="w-[74%] origin-bottom"
-              style={{ aspectRatio: '1051 / 1600' }}
-              initial={{ y: '6%', scale: 0.5, opacity: 1 }}
-              animate={
-                isUnfolding
-                  ? { y: '-22%', scale: 0.96, opacity: 1 }
-                  : isEmerging
-                    ? { y: '-14%', scale: 0.78, opacity: 1 }
-                    : isFlapOpen
-                      ? { y: '-4%', scale: 0.56, opacity: 1 }
-                      : { y: '6%', scale: 0.5, opacity: 1 }
-              }
-              transition={{
-                duration: isUnfolding
-                  ? 0.85
-                  : isEmerging
-                    ? 0.92
-                    : isFlapOpen
-                      ? 0.6
-                      : 0.35,
-                delay: isFlapOpen && !isEmerging ? 0.3 : 0,
-                ease: [0.16, 1, 0.3, 1],
+              ref={registerEmergingCard}
+              className="w-[72%] origin-bottom"
+              style={{
+                aspectRatio: `${WEDDING_DATA.assets.originalCardWidth} / ${WEDDING_DATA.assets.originalCardHeight}`,
+                y: cardY,
+                scale: cardScale,
               }}
             >
-              <div
-                className={`relative h-full w-full overflow-hidden rounded-[6px] border-2 border-[#E8CF8E]/90 bg-[#032C6E] shadow-[0_28px_68px_rgba(0,6,22,0.78),0_0_28px_rgba(208,176,101,0.28)] ${
-                  isEmerging ? 'foil-sheen foil-sheen-active' : ''
-                }`}
+              <motion.div
+                className="relative h-full w-full overflow-hidden rounded-[6px] border-[1.5px] border-[#E8CF8E]/90 bg-[#032C6E]"
+                style={{ boxShadow: cardBoxShadow }}
               >
                 <img
                   src={WEDDING_DATA.assets.originalCard}
                   alt=""
+                  width={WEDDING_DATA.assets.originalCardWidth}
+                  height={WEDDING_DATA.assets.originalCardHeight}
                   className="block h-full w-full object-contain"
+                  loading="eager"
+                  decoding="sync"
+                  fetchPriority="high"
                 />
-              </div>
+              </motion.div>
             </motion.div>
           </div>
 
-          {/* LAYER 3 (z-30): Envelope Front Pocket — Clean Overlapping Paper Flaps!
-              Bottom flap covers side flaps cleanly with ZERO crossed gold diamond notch. */}
+          {/* LAYER 3 (z-30): Front Folded Pocket */}
           <div
             className="pointer-events-none absolute inset-0 z-30 overflow-hidden rounded-[6px]"
             aria-hidden="true"
           >
-            {/* 3a. Left side flap */}
+            {/* Left side flap */}
             <div
               className="absolute inset-0"
               style={{
                 clipPath: 'polygon(0 0, 50% 52%, 0 100%)',
                 background:
-                  'linear-gradient(122deg, #07398C 0%, #032B6B 58%, #021E4F 100%)',
+                  'linear-gradient(124deg, #073B90 0%, #032C6E 55%, #061A3E 100%)',
               }}
             />
-            {/* 3b. Right side flap */}
+            {/* Right side flap */}
             <div
               className="absolute inset-0"
               style={{
                 clipPath: 'polygon(100% 0, 50% 52%, 100% 100%)',
                 background:
-                  'linear-gradient(238deg, #07398C 0%, #032A69 58%, #021D4B 100%)',
+                  'linear-gradient(236deg, #073B90 0%, #032A6B 55%, #06193B 100%)',
               }}
             />
 
-            {/* Subtle top-edge fold lines ONLY on upper exposed side-flap edges */}
+            {/* Subtle top-edge fold lines on exposed side flaps */}
             <svg
               viewBox="0 0 100 70"
               preserveAspectRatio="none"
@@ -274,16 +350,16 @@ export const InvitationEnvelope: React.FC<InvitationEnvelopeProps> = ({
                 d="M0 0 L50 36.4 L100 0"
                 fill="none"
                 stroke="#D0B065"
-                strokeWidth="0.32"
-                strokeOpacity="0.45"
+                strokeWidth="0.28"
+                strokeOpacity="0.38"
               />
             </svg>
 
-            {/* 3c. Bottom triangular flap (solidly on TOP of side flaps -> clean fold!) */}
+            {/* Bottom triangular flap overlapping side flaps cleanly */}
             <div
               className="absolute inset-0"
               style={{
-                filter: 'drop-shadow(0 -5px 12px rgba(0, 8, 24, 0.42))',
+                filter: 'drop-shadow(0 -6px 14px rgba(1, 8, 22, 0.44))',
               }}
             >
               <div
@@ -291,10 +367,9 @@ export const InvitationEnvelope: React.FC<InvitationEnvelopeProps> = ({
                 style={{
                   clipPath: 'polygon(0 100%, 50% 45%, 100% 100%)',
                   background:
-                    'linear-gradient(180deg, #083E96 0%, #032C6E 32%, #021E4F 100%)',
+                    'linear-gradient(180deg, #08419B 0%, #032C6E 36%, #051A3E 100%)',
                 }}
               />
-              {/* Single razor-sharp gold V-seam strictly along the bottom flap's top edges */}
               <svg
                 viewBox="0 0 100 70"
                 preserveAspectRatio="none"
@@ -303,45 +378,61 @@ export const InvitationEnvelope: React.FC<InvitationEnvelopeProps> = ({
                 <path
                   d="M0 70 L50 31.5 L100 70"
                   fill="none"
-                  stroke="url(#env-gold-seam)"
+                  stroke="url(#bespoke-gold-seam)"
                   strokeWidth="0.52"
-                  strokeOpacity="0.9"
+                  strokeOpacity="0.92"
                 />
               </svg>
             </div>
 
-            {/* Clean outer gold hairline around left, right, bottom of pocket */}
-            <div className="absolute inset-0 rounded-[6px] border-x border-b border-[#D0B065]/45" />
+            {/* Dynamic shadow cast by the closed/lifting top flap onto the front pocket */}
+            <motion.div
+              className="absolute inset-x-0 top-0 origin-top h-[62%]"
+              style={{
+                opacity: flapCastShadowOpacity,
+                scaleY: flapCastShadowScaleY,
+                clipPath: 'polygon(0 0, 100% 0, 50% 100%)',
+                background:
+                  'linear-gradient(180deg, rgba(1,6,18,0.45) 0%, rgba(1,6,18,0.34) 68%, rgba(1,6,18,0) 100%)',
+              }}
+            />
 
-            {/* Centered front engraved label */}
-            <div className="absolute inset-x-0 bottom-[10.5%] flex flex-col items-center justify-center text-center">
-              <p className="font-display text-[9px] tracking-[0.36em] text-[#EDD89E]/85 uppercase sm:text-[10px]">
-                Nikah Invitation
-              </p>
-              <p className="mt-0.5 font-serif text-[11px] italic tracking-[0.06em] text-[#FAF6EE]/75 sm:text-xs">
-                16th January 2027
+            {/* Subtle cotton-rag surface grain */}
+            <div className="paper-grain absolute inset-0 opacity-85" />
+
+            {/* Thin brushed gold outer border along sides and bottom */}
+            <div className="absolute inset-0 rounded-[6px] border-x border-b border-[#D0B065]/44" />
+
+            {/* Engraved couple names — appears once inside the opening stage */}
+            <div className="absolute inset-x-0 bottom-[10%] flex flex-col items-center justify-center px-3 text-center">
+              <div className="mb-1.5 flex items-center gap-2 opacity-65">
+                <span className="h-px w-5 bg-gradient-to-r from-transparent to-[#D0B065] sm:w-6" />
+                <span className="h-1 w-1 rotate-45 bg-[#E8CF8E]" />
+                <span className="h-px w-5 bg-gradient-to-l from-transparent to-[#D0B065] sm:w-6" />
+              </div>
+              <p className="font-display text-[9px] font-medium tracking-[0.2em] text-[#F8F3E8]/92 uppercase sm:text-[11px]">
+                {WEDDING_DATA.couple.bride}
+                <span className="mx-1.5 font-serif text-[11px] italic tracking-normal text-[#E2C67E] lowercase sm:text-[13px]">
+                  &amp;
+                </span>
+                {WEDDING_DATA.couple.groom}
               </p>
             </div>
           </div>
 
-          {/* LAYER 4 (z-40 closed -> z-5 once past 90° open):
-              Isolated 3D perspective strictly on THIS flap wrapper so it flips
-              cleanly behind the back panel (z-10) and rising card (z-20)! */}
+          {/* LAYER 4 (z-40 closed -> z-5 past 90deg): Isolated 3D Top-Hinged Flap */}
           <div
             className="pointer-events-none absolute inset-x-0 top-0 h-[56%]"
             style={{
               zIndex: flapBehind ? 5 : 40,
-              perspective: '1400px',
+              perspective: '1500px',
             }}
           >
             <motion.div
-              className="preserve-3d relative h-full w-full origin-top"
-              style={{ transformOrigin: 'top center' }}
-              initial={{ rotateX: 0 }}
-              animate={{ rotateX: isFlapOpen ? 180 : 0 }}
-              transition={{
-                duration: reducedMotion ? 0.01 : 0.85,
-                ease: [0.36, 0.08, 0.22, 1],
+              className="preserve-3d relative h-full w-full"
+              style={{
+                transformOrigin: 'top center',
+                rotateX: flapAngle,
               }}
             >
               {/* Exterior Face of Flap (Closed View) */}
@@ -350,43 +441,49 @@ export const InvitationEnvelope: React.FC<InvitationEnvelopeProps> = ({
                 style={{
                   clipPath: 'polygon(0 0, 100% 0, 50% 100%)',
                   background:
-                    'linear-gradient(180deg, #0945A0 0%, #042F75 48%, #022052 100%)',
-                  filter: 'drop-shadow(0 10px 20px rgba(0, 8, 24, 0.55))',
+                    'linear-gradient(180deg, #0945A2 0%, #042F76 50%, #032156 100%)',
+                  filter: 'drop-shadow(0 12px 22px rgba(1, 8, 24, 0.56))',
                 }}
               >
+                <div className="paper-grain absolute inset-0 opacity-80" />
+                <motion.div
+                  className="pointer-events-none absolute inset-0 bg-[#020A1A]"
+                  style={{ opacity: flapExteriorShade }}
+                />
                 <svg
                   viewBox="0 0 100 39.2"
                   preserveAspectRatio="none"
-                  className="h-full w-full"
+                  className="relative h-full w-full"
                 >
+                  <rect width="100" height="39.2" fill="url(#bespoke-flap-light)" />
                   <path
                     d="M0.5 0.4 L50 38.7 L99.5 0.4"
                     fill="none"
-                    stroke="url(#env-gold-seam)"
-                    strokeWidth="0.65"
+                    stroke="url(#bespoke-gold-seam)"
+                    strokeWidth="0.66"
                   />
                   <path
-                    d="M6.5 0.4 L50 33.8 L93.5 0.4"
+                    d="M6.8 0.4 L50 33.4 L93.2 0.4"
                     fill="none"
                     stroke="#D0B065"
                     strokeOpacity="0.42"
-                    strokeWidth="0.32"
+                    strokeWidth="0.3"
                   />
                 </svg>
               </div>
 
-              {/* Interior Face of Flap (Open View — Rich Royal Navy & Crisp Gold Diamond Liner) */}
+              {/* Interior Face of Flap (Open View — Rich Royal Navy & Gold Diamond Liner) */}
               <div
                 className="backface-hidden absolute inset-0"
                 style={{
                   transform: 'rotateX(180deg)',
                   clipPath: 'polygon(0 0, 100% 0, 50% 100%)',
                   background:
-                    'linear-gradient(180deg, #021C4D 0%, #042D74 58%, #063A92 100%)',
+                    'linear-gradient(180deg, #061A3E 0%, #032968 58%, #073B92 100%)',
                 }}
               >
                 <svg className="h-full w-full" aria-hidden="true">
-                  <rect width="100%" height="100%" fill="url(#royal-liner-pattern)" />
+                  <rect width="100%" height="100%" fill="url(#bespoke-liner-pattern)" />
                 </svg>
                 <svg
                   viewBox="0 0 100 39.2"
@@ -396,52 +493,53 @@ export const InvitationEnvelope: React.FC<InvitationEnvelopeProps> = ({
                   <path
                     d="M0.6 0.4 L50 38.7 L99.4 0.4"
                     fill="none"
-                    stroke="url(#env-gold-seam)"
-                    strokeWidth="0.55"
-                    strokeOpacity="0.85"
+                    stroke="url(#bespoke-gold-seam)"
+                    strokeWidth="0.54"
+                    strokeOpacity="0.88"
                   />
                 </svg>
               </div>
             </motion.div>
           </div>
 
-          {/* Expanding golden release ripple anchored dead-center at flap apex (50%, 56%) */}
-          {(isUnsealing || isFlapOpen) && !reducedMotion && (
-            <div
+          {/* Crisp single gold release ring anchored at flap apex (50%, 56%) */}
+          {!reducedMotion && (
+            <motion.div
               aria-hidden="true"
               className="pointer-events-none absolute left-1/2 top-[56%] z-[48] -translate-x-1/2 -translate-y-1/2"
+              style={{
+                scale: ringScale,
+                opacity: ringOpacity,
+              }}
             >
-              <div className="seal-ripple-ring h-[76px] w-[76px] rounded-full border-2 border-[#FAF0D2]/85 shadow-[0_0_24px_rgba(246,235,208,0.55)] sm:h-[86px] sm:w-[86px]" />
-            </div>
+              <div className="h-[66px] w-[66px] rounded-full border border-[#F6EBD0]/85 sm:h-[80px] sm:w-[80px]" />
+            </motion.div>
           )}
 
-          {/* LAYER 5 (z-50): Interactive Champagne-Gold S & S Wax Medallion Seal */}
+          {/* LAYER 5 (z-50): Tactile Champagne-Gold S & S Wax Medallion Seal */}
           <div className="absolute left-1/2 top-[56%] z-50 -translate-x-1/2 -translate-y-1/2">
             <motion.button
               type="button"
               onClick={onOpen}
-              disabled={!isIdle}
-              aria-label="Break seal and open wedding invitation"
-              className={`flex h-[74px] w-[74px] items-center justify-center rounded-full border-2 border-[#FAF0D2]/90 transition-transform focus-visible:ring-2 focus-visible:ring-[#F6EBD0] sm:h-[84px] sm:w-[84px] ${
-                isIdle
-                  ? 'cursor-pointer seal-glow hover:scale-105 active:scale-95'
+              disabled={!isIntro}
+              aria-label="Open wedding invitation envelope"
+              className={`flex h-[64px] w-[64px] items-center justify-center rounded-full border-[1.5px] border-[#FAF0D2]/90 transition-transform focus-visible:ring-2 focus-visible:ring-[#F6EBD0] sm:h-[78px] sm:w-[78px] ${
+                isIntro
+                  ? 'cursor-pointer seal-glow hover:scale-[1.04] active:scale-[0.96]'
                   : 'pointer-events-none'
               }`}
               style={{
                 background:
-                  'radial-gradient(circle at 32% 28%, #FFF7DF 0%, #E6C97D 24%, #C59D46 58%, #89661E 86%, #6B4E14 100%)',
+                  'radial-gradient(circle at 32% 28%, #FFF8E2 0%, #E7CA7E 26%, #C59D46 60%, #8A671F 88%, #6B4E14 100%)',
+                scale: sealScale,
+                opacity: sealOpacity,
+                y: sealY,
               }}
-              animate={
-                isUnsealing || isFlapOpen
-                  ? { scale: [1, 1.12, 1.28], opacity: [1, 1, 0], y: -10, rotateZ: -6 }
-                  : { scale: 1, opacity: 1, y: 0, rotateZ: 0 }
-              }
-              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
             >
-              <span className="flex h-[56px] w-[56px] items-center justify-center rounded-full border border-[#6E5015]/55 bg-[#032C6E]/92 shadow-[inset_0_2px_6px_rgba(0,0,0,0.58)] sm:h-[66px] sm:w-[66px]">
-                <span className="gold-text font-script text-[22px] leading-none tracking-tight sm:text-[26px]">
+              <span className="flex h-[48px] w-[48px] items-center justify-center rounded-full border border-[#6E5015]/55 bg-[#032C6E]/94 shadow-[inset_0_2px_6px_rgba(0,0,0,0.6)] sm:h-[60px] sm:w-[60px]">
+                <span className="gold-text font-script text-[19px] leading-none tracking-tight sm:text-[24px]">
                   {WEDDING_DATA.monogram.left}
-                  <span className="mx-[1px] font-serif text-[13px] italic sm:text-[15px]">
+                  <span className="mx-[1px] font-serif text-[11px] italic sm:text-[14px]">
                     &amp;
                   </span>
                   {WEDDING_DATA.monogram.right}
@@ -450,8 +548,8 @@ export const InvitationEnvelope: React.FC<InvitationEnvelopeProps> = ({
             </motion.button>
           </div>
 
-          {/* Accessible transparent click surface across envelope while idle */}
-          {isIdle && (
+          {/* Full-envelope accessible click hit area while resting in INTRO */}
+          {isIntro && (
             <button
               type="button"
               onClick={onOpen}
@@ -460,7 +558,7 @@ export const InvitationEnvelope: React.FC<InvitationEnvelopeProps> = ({
             />
           )}
         </motion.div>
-      </div>
+      </motion.div>
     </div>
   );
 };

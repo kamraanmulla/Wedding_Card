@@ -19,13 +19,6 @@ export const WEDDING_DATA = {
     line1: 'In the name of Allah,',
     line2: 'Most beneficent and merciful',
   },
-  dua: 'May the Almighty bless this couple all the success in their marriage and bless upon them good health, Wealth, Iman & guidance to follow the straight path as shown',
-  ameen: '(Ameen ya Rabbal Alameen)',
-  hosts: {
-    lead: 'We the parents',
-    names: 'Mrs Farida and Mr. (Late Hanif Amin Mulla)',
-    invitation: 'We cordially invite you to the Nikah Ceremony of our beloved daughter.',
-  },
   couple: {
     bride: 'SANIYA',
     connector: 'Weds',
@@ -34,16 +27,18 @@ export const WEDDING_DATA = {
   },
   nikah: {
     heading: 'NIKAH',
-    gregorianDate: 'Saturday, 16th January 2027',
+    gregorianDate: 'Saturday, 16 January 2027',
     hijriDate: '7th Sha’ban 1448 Hijri',
-    timing: 'After Namaz-e-Asar (4:30 PM)',
-    place: 'Sunni Jama Masjid Uran',
+    timing: '4:30 PM IST',
+    place: 'Sunni Jama Masjid, Uran',
     isoDate: '2027-01-16',
+    /** Explicit Asia/Kolkata (+05:30) timestamp for 16 January 2027, 4:30 PM IST */
+    startIsoIst: '2027-01-16T16:30:00+05:30',
   },
   dinner: {
     heading: 'DINNER',
-    timing: 'Between 07:00 pm to 11:00 pm',
-    note: 'Followed by Dinner',
+    timing: '7:00 PM – 11:00 PM',
+    place: 'Bharti Banquet Hall, Uran',
   },
   venue: {
     heading: 'VENUE',
@@ -54,7 +49,8 @@ export const WEDDING_DATA = {
       'Next to Devarna Dargah',
       'Uran, Raigad, 400702.',
     ],
-    fullAddress: 'Bharti Banquet Hall, Karanja Road, Next to Devarna Dargah, Uran, Raigad, 400702.',
+    fullAddress:
+      'Bharti Banquet Hall, Karanja Road, Next to Devarna Dargah, Uran, Raigad, 400702.',
   },
   compliments: {
     heading: 'With Best Compliments From',
