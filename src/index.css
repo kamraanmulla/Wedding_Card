@@ -1,0 +1,203 @@
+@import "tailwindcss";
+
+@theme {
+  --color-royal-950: #010f26;
+  --color-royal-900: #02193f;
+  --color-royal-800: #032c6e;
+  --color-royal-700: #07388a;
+  --color-royal-600: #0e4aa8;
+
+  --color-gold-100: #f6ebd0;
+  --color-gold-200: #edd89e;
+  --color-gold-300: #dfc37c;
+  --color-gold-400: #d0b065;
+  --color-gold-500: #b89342;
+  --color-gold-600: #8e6e28;
+  --color-gold-700: #664d19;
+
+  --color-ivory-50: #fdfbf7;
+  --color-ivory-100: #faf6ee;
+  --color-ivory-200: #efe6d5;
+
+  --font-display: "Cinzel", Georgia, "Times New Roman", serif;
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-script: "Great Vibes", "Brush Script MT", cursive;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #021636;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #021636;
+    color: #faf6ee;
+    overflow-x: hidden;
+    min-height: 100svh;
+  }
+
+  :focus-visible {
+    outline: 2px solid #edd89e;
+    outline-offset: 3px;
+  }
+}
+
+/* Cotton-paper & royal velvet subtle grain overlay */
+.paper-grain {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0),
+    radial-gradient(rgba(208, 176, 101, 0.025) 1px, transparent 0);
+  background-size: 26px 26px;
+  background-position: 0 0, 13px 13px;
+}
+
+/* Metallic champagne gold gradient text */
+.gold-text {
+  background: linear-gradient(
+    135deg,
+    #f6ebd0 0%,
+    #e2c67e 28%,
+    #d0b065 52%,
+    #f2e1b3 74%,
+    #b89342 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Brushed metallic gold border/surface */
+.gold-foil {
+  background: linear-gradient(
+    135deg,
+    #a88334 0%,
+    #d0b065 25%,
+    #f4e6be 50%,
+    #c9a452 75%,
+    #8f6e27 100%
+  );
+}
+
+/* Soft subtle glass/velvet card surface */
+.royal-panel {
+  background: linear-gradient(
+    165deg,
+    rgba(7, 56, 138, 0.32) 0%,
+    rgba(3, 44, 110, 0.56) 45%,
+    rgba(2, 25, 63, 0.84) 100%
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(208, 176, 101, 0.28);
+  box-shadow:
+    0 20px 55px rgba(1, 10, 26, 0.45),
+    inset 0 1px 0 rgba(246, 235, 208, 0.14);
+}
+
+/* 3D Envelope helpers */
+.envelope-stage {
+  perspective: 1800px;
+  perspective-origin: 50% 42%;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Shimmer sweep across foil elements */
+@keyframes foilShimmer {
+  0% {
+    transform: translateX(-140%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(240%) skewX(-20deg);
+  }
+}
+
+.foil-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(246, 235, 208, 0.0) 30%,
+    rgba(246, 235, 208, 0.26) 50%,
+    rgba(246, 235, 208, 0.0) 70%,
+    transparent 100%
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.foil-sheen-active::after {
+  animation: foilShimmer 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (hover: hover) {
+  .foil-sheen-hover:hover::after {
+    animation: foilShimmer 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  }
+}
+
+/* Gentle breathing motion for background lattice */
+@keyframes latticeDrift {
+  0%,
+  100% {
+    transform: scale(1) translate3d(0, 0, 0);
+    opacity: 0.16;
+  }
+  50% {
+    transform: scale(1.03) translate3d(0, -6px, 0);
+    opacity: 0.22;
+  }
+}
+
+.lattice-ambient {
+  animation: latticeDrift 18s ease-in-out infinite;
+}
+
+/* Wax seal subtle glint */
+@keyframes sealPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 10px 24px rgba(1, 10, 26, 0.6),
+      0 0 0 0 rgba(208, 176, 101, 0.32),
+      inset 0 2px 3px rgba(255, 246, 214, 0.55),
+      inset 0 -3px 6px rgba(92, 68, 16, 0.65);
+  }
+  50% {
+    box-shadow:
+      0 12px 28px rgba(1, 10, 26, 0.65),
+      0 0 26px 4px rgba(208, 176, 101, 0.36),
+      inset 0 2px 3px rgba(255, 246, 214, 0.65),
+      inset 0 -3px 6px rgba(92, 68, 16, 0.65);
+  }
+}
+
+.seal-glow {
+  animation: sealPulse 3.6s ease-in-out infinite;
+}
+
+/* Respect reduced motion preferences cleanly */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .lattice-ambient,
+  .seal-glow,
+  .foil-sheen-active::after,
+  .foil-sheen-hover:hover::after {
+    animation: none !important;
+  }
+}
