@@ -68,12 +68,12 @@ export const OriginalWeddingCard: React.FC<OriginalWeddingCardProps> = ({
           initial={
             reducedMotion
               ? { opacity: 1 }
-              : { opacity: 0, y: 40, rotateX: 16, scale: 0.93 }
+              : { opacity: 0, y: 26, rotateX: 9, scale: 0.96 }
           }
           animate={{ opacity: 1, y: 0, rotateX: 0, scale: 1 }}
           transition={{
-            duration: reducedMotion ? 0.1 : 1.05,
-            ease: [0.22, 1, 0.36, 1],
+            duration: reducedMotion ? 0.1 : 0.88,
+            ease: [0.16, 1, 0.3, 1],
           }}
         >
           {/* Ambient golden halo behind the framed invitation */}

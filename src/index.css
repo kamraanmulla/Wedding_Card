@@ -122,29 +122,52 @@
   }
 }
 
+/* Soft diagonal luxury light reflection sweeping across the card */
+@keyframes cardLuxurySheen {
+  0% {
+    transform: translate3d(-135%, -10%, 0) rotate(22deg);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  82% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(145%, 10%, 0) rotate(22deg);
+    opacity: 0;
+  }
+}
+
 .foil-sheen::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: -20%;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(246, 235, 208, 0.0) 30%,
-    rgba(246, 235, 208, 0.26) 50%,
-    rgba(246, 235, 208, 0.0) 70%,
+    rgba(246, 235, 208, 0) 36%,
+    rgba(255, 246, 214, 0.24) 48%,
+    rgba(255, 252, 236, 0.42) 50%,
+    rgba(232, 207, 142, 0.2) 53%,
+    rgba(246, 235, 208, 0) 64%,
     transparent 100%
   );
-  transform: translateX(-140%) skewX(-20deg);
+  transform: translate3d(-135%, -10%, 0) rotate(22deg);
+  opacity: 0;
   pointer-events: none;
 }
 
 .foil-sheen-active::after {
-  animation: foilShimmer 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: cardLuxurySheen 1.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @media (hover: hover) {
   .foil-sheen-hover:hover::after {
-    animation: foilShimmer 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: foilShimmer 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    inset: 0;
+    opacity: 1;
   }
 }
 
@@ -163,6 +186,53 @@
 
 .lattice-ambient {
   animation: latticeDrift 18s ease-in-out infinite;
+}
+
+/* Soft idle levitation for the closed physical envelope */
+@keyframes envelopeFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+.envelope-float {
+  animation: envelopeFloat 5.2s ease-in-out infinite;
+}
+
+@keyframes shadowBreathe {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1);
+    opacity: 0.88;
+  }
+  50% {
+    transform: translateX(-50%) scale(0.92);
+    opacity: 0.68;
+  }
+}
+
+.shadow-breathe {
+  animation: shadowBreathe 5.2s ease-in-out infinite;
+}
+
+/* Expanding golden shimmer ring when seal is released */
+@keyframes sealRipple {
+  0% {
+    transform: scale(0.65);
+    opacity: 0.92;
+  }
+  100% {
+    transform: scale(2.45);
+    opacity: 0;
+  }
+}
+
+.seal-ripple-ring {
+  animation: sealRipple 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 /* Wax seal subtle glint */
@@ -195,6 +265,9 @@
   }
 
   .lattice-ambient,
+  .envelope-float,
+  .shadow-breathe,
+  .seal-ripple-ring,
   .seal-glow,
   .foil-sheen-active::after,
   .foil-sheen-hover:hover::after {

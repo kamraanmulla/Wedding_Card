@@ -8,6 +8,7 @@ import { EnvelopePhase, InvitationEnvelope } from './InvitationEnvelope';
 
 interface IntroSceneProps {
   phase: EnvelopePhase;
+  flapBehind: boolean;
   onOpen: () => void;
   onSkip: () => void;
   reducedMotion: boolean;
@@ -19,6 +20,7 @@ interface IntroSceneProps {
  */
 export const IntroScene: React.FC<IntroSceneProps> = ({
   phase,
+  flapBehind,
   onOpen,
   onSkip,
   reducedMotion,
@@ -31,20 +33,22 @@ export const IntroScene: React.FC<IntroSceneProps> = ({
       className="relative flex min-h-[100svh] w-full flex-col items-center justify-between overflow-x-hidden px-5 py-8 sm:px-8 sm:py-11"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: reducedMotion ? 0.15 : 0.6 } }}
-      transition={{ duration: reducedMotion ? 0.15 : 0.55 }}
+      exit={{ opacity: 0, transition: { duration: reducedMotion ? 0.12 : 0.36 } }}
+      transition={{ duration: reducedMotion ? 0.15 : 0.6 }}
       aria-label="Wedding invitation opening screen"
     >
       <GeometricBackground variant="stage" />
 
       {/* Top Invocation */}
       <motion.header
-        className="relative z-10 flex w-full max-w-xl flex-col items-center text-center pt-2 sm:pt-3"
+        className="relative z-10 flex w-full max-w-xl flex-col items-center pt-2 text-center sm:pt-3"
+        initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: -14 }}
         animate={{
-          opacity: isOpening ? 0.25 : 1,
-          y: isOpening ? -10 : 0,
+          opacity: isOpening ? 0 : 1,
+          y: isOpening ? -18 : 0,
+          scale: isOpening ? 0.96 : 1,
         }}
-        transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
       >
         <p className="font-serif text-base italic tracking-[0.04em] text-[#E8CF8E] sm:text-lg">
           {WEDDING_DATA.invocation.line1}
@@ -68,9 +72,10 @@ export const IntroScene: React.FC<IntroSceneProps> = ({
       </motion.header>
 
       {/* Center 3D Envelope */}
-      <div className="relative z-10 my-4 flex w-full max-w-md flex-col items-center justify-center sm:my-6">
+      <div className="relative z-10 my-2 flex w-full max-w-[440px] flex-1 flex-col items-center justify-center sm:my-4">
         <InvitationEnvelope
           phase={phase}
+          flapBehind={flapBehind}
           onOpen={onOpen}
           reducedMotion={reducedMotion}
         />
