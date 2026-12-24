@@ -35,9 +35,20 @@ function downloadIcsFile(content: string, filename: string): void {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-export function buildNikahIcs(): string {
-  const now = formatUtcTimestamp(new Date());
-  const description = [
+const IST_TIMEZONE_BLOCK = [
+  'BEGIN:VTIMEZONE',
+  'TZID:Asia/Kolkata',
+  'BEGIN:STANDARD',
+  'TZOFFSETFROM:+0530',
+  'TZOFFSETTO:+0530',
+  'TZNAME:IST',
+  'DTSTART:19700101T000000',
+  'END:STANDARD',
+  'END:VTIMEZONE',
+];
+
+function buildNikahDescription(): string {
+  return [
     `${WEDDING_DATA.invocation.line1} ${WEDDING_DATA.invocation.line2}`,
     '',
     `Nikah Ceremony of ${WEDDING_DATA.couple.bride} & ${WEDDING_DATA.couple.groom}`,
@@ -51,6 +62,41 @@ export function buildNikahIcs(): string {
     `With Best Compliments From ${WEDDING_DATA.compliments.family}`,
     `Contact: ${WEDDING_DATA.contacts.map((c) => c.display).join(' / ')}`,
   ].join('\n');
+}
+
+function buildDinnerDescription(): string {
+  return [
+    `Dinner — Nikah Celebration of ${WEDDING_DATA.couple.bride} & ${WEDDING_DATA.couple.groom}`,
+    `${WEDDING_DATA.dinner.note} (${WEDDING_DATA.dinner.timing})`,
+    `Date: ${WEDDING_DATA.nikah.gregorianDate} (${WEDDING_DATA.nikah.hijriDate})`,
+    `Venue: ${WEDDING_DATA.venue.fullAddress}`,
+    '',
+    `With Best Compliments From ${WEDDING_DATA.compliments.family}`,
+    `Contact: ${WEDDING_DATA.contacts.map((c) => c.display).join(' / ')}`,
+  ].join('\n');
+}
+
+function buildGoogleCalendarUrl(params: {
+  title: string;
+  startUtc: string;
+  endUtc: string;
+  location: string;
+  details: string;
+}): string {
+  const query = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: params.title,
+    dates: `${params.startUtc}/${params.endUtc}`,
+    ctz: 'Asia/Kolkata',
+    location: params.location,
+    details: params.details,
+  });
+  return `https://calendar.google.com/calendar/render?${query.toString()}`;
+}
+
+export function buildNikahIcs(): string {
+  const now = formatUtcTimestamp(new Date());
+  const description = buildNikahDescription();
 
   const lines = [
     'BEGIN:VCALENDAR',
@@ -58,11 +104,12 @@ export function buildNikahIcs(): string {
     'PRODID:-//Saniya and Saddam Hussain Wedding//Nikah Invitation//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
+    ...IST_TIMEZONE_BLOCK,
     'BEGIN:VEVENT',
-    `UID:nikah-saniya-saddam-20270116@wedding-invitation`,
+    'UID:nikah-saniya-saddam-20270116@wedding-invitation',
     `DTSTAMP:${now}`,
-    'DTSTART;VALUE=DATE:20270116',
-    'DTEND;VALUE=DATE:20270117',
+    'DTSTART;TZID=Asia/Kolkata:20270116T163000',
+    'DTEND;TZID=Asia/Kolkata:20270116T183000',
     `SUMMARY:${escapeIcsText('Nikah — Saniya & Saddam Hussain')}`,
     `LOCATION:${escapeIcsText(WEDDING_DATA.nikah.place)}`,
     `DESCRIPTION:${escapeIcsText(description)}`,
@@ -77,14 +124,7 @@ export function buildNikahIcs(): string {
 
 export function buildDinnerIcs(): string {
   const now = formatUtcTimestamp(new Date());
-  const description = [
-    `Dinner — Nikah Celebration of ${WEDDING_DATA.couple.bride} & ${WEDDING_DATA.couple.groom}`,
-    `${WEDDING_DATA.dinner.note} (${WEDDING_DATA.dinner.timing})`,
-    `Venue: ${WEDDING_DATA.venue.fullAddress}`,
-    '',
-    `With Best Compliments From ${WEDDING_DATA.compliments.family}`,
-    `Contact: ${WEDDING_DATA.contacts.map((c) => c.display).join(' / ')}`,
-  ].join('\n');
+  const description = buildDinnerDescription();
 
   const lines = [
     'BEGIN:VCALENDAR',
@@ -92,17 +132,9 @@ export function buildDinnerIcs(): string {
     'PRODID:-//Saniya and Saddam Hussain Wedding//Nikah Invitation//EN',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
-    'BEGIN:VTIMEZONE',
-    'TZID:Asia/Kolkata',
-    'BEGIN:STANDARD',
-    'TZOFFSETFROM:+0530',
-    'TZOFFSETTO:+0530',
-    'TZNAME:IST',
-    'DTSTART:19700101T000000',
-    'END:STANDARD',
-    'END:VTIMEZONE',
+    ...IST_TIMEZONE_BLOCK,
     'BEGIN:VEVENT',
-    `UID:dinner-saniya-saddam-20270116@wedding-invitation`,
+    'UID:dinner-saniya-saddam-20270116@wedding-invitation',
     `DTSTAMP:${now}`,
     'DTSTART;TZID=Asia/Kolkata:20270116T190000',
     'DTEND;TZID=Asia/Kolkata:20270116T230000',
@@ -116,6 +148,28 @@ export function buildDinnerIcs(): string {
   ];
 
   return lines.join('\r\n');
+}
+
+export function buildNikahGoogleCalendarUrl(): string {
+  return buildGoogleCalendarUrl({
+    title: 'Nikah — Saniya & Saddam Hussain',
+    // 16 Jan 2027, 4:30 PM – 6:30 PM IST (UTC+5:30)
+    startUtc: '20270116T110000Z',
+    endUtc: '20270116T130000Z',
+    location: WEDDING_DATA.nikah.place,
+    details: buildNikahDescription(),
+  });
+}
+
+export function buildDinnerGoogleCalendarUrl(): string {
+  return buildGoogleCalendarUrl({
+    title: 'Dinner — Saniya & Saddam Hussain Nikah',
+    // 16 Jan 2027, 7:00 PM – 11:00 PM IST (UTC+5:30)
+    startUtc: '20270116T133000Z',
+    endUtc: '20270116T173000Z',
+    location: WEDDING_DATA.venue.fullAddress,
+    details: buildDinnerDescription(),
+  });
 }
 
 export function downloadNikahCalendarEvent(): void {

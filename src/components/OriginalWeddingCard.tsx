@@ -108,7 +108,7 @@ export const OriginalWeddingCard: React.FC<OriginalWeddingCardProps> = ({
               >
                 <img
                   src={WEDDING_DATA.assets.originalCard}
-                  alt="Original Nikah invitation card for Saniya and Saddam Hussain, Saturday 16th January 2027, 6th Sha'ban 1448 Hijri, at Sunni Jama Masjid Uran and Bharti Banquet Hall, Uran, Raigad."
+                  alt="Original Nikah invitation card for Saniya and Saddam Hussain, Saturday 16th January 2027, 7th Sha'ban 1448 Hijri, at Sunni Jama Masjid Uran and Bharti Banquet Hall, Uran, Raigad."
                   width={WEDDING_DATA.assets.originalCardWidth}
                   height={WEDDING_DATA.assets.originalCardHeight}
                   className="block h-full w-full object-contain"

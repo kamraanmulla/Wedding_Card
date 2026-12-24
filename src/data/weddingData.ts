@@ -35,7 +35,7 @@ export const WEDDING_DATA = {
   nikah: {
     heading: 'NIKAH',
     gregorianDate: 'Saturday, 16th January 2027',
-    hijriDate: '6th Sha’ban 1448 Hijri',
+    hijriDate: '7th Sha’ban 1448 Hijri',
     timing: 'After Namaz-e-Asar (4:30 PM)',
     place: 'Sunni Jama Masjid Uran',
     isoDate: '2027-01-16',
